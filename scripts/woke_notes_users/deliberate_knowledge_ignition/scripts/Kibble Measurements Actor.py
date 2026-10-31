@@ -8,7 +8,7 @@ from libraries.markdown import DATE_TIME_FORMAT
 if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
 
-TRANSCRIPTION_TOPIC = "[[Kibble Measurements Actor]]"  # "[[Gossiper]]/publish/WhisperLarge"  # FIXME - move to frontmatter?
+TRANSCRIPTION_TOPIC = "[[Gossiper]]/publish/WhisperLarge"  # FIXME - move to frontmatter?
 
 
 def on_start():

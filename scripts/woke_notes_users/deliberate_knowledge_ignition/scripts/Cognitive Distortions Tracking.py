@@ -46,10 +46,22 @@ class MatchingNote(NamedTuple):
 
 
 def process_messages(messages: list[dict]):
-    matches: list[MatchingNote] = list(matching_notes(messages))
+    note = my_note.get_note()
+    if note:
+        frontmatter, markdown = note
+    else:
+        logging.warning(f"No note found for [[{my_note.note_name}]] so ignoring {len(messages)} potential matches")
+        return
+
+    watch_words = frontmatter.get("watch_words")
+    if not watch_words:
+        logging.warning(f"No watch_words (list) in yaml")
+        return
+
+    matches: list[MatchingNote] = list(matching_notes(markdown, messages))
     if matches:
         document = Document()
-        document.add(matches)
+        document.add(watch_words, matches)
 
         # FIXME less important:
         #  ping [[Notification Center]]
@@ -58,20 +70,9 @@ def process_messages(messages: list[dict]):
         pass  # FIXME: vote (either way)
 
 
-# FIXME: move to yaml
-WATCH_WORDS = ["always", "never", "every", "should"]
-
-
 class Document:
     # def add(self, note_id: str, capture_datetime: datetime.datetime, matches: tuple[set[str], list[tuple[float, str, str]]]):
-    def add(self, matches: list[MatchingNote]):
-        note = my_note.get_note()
-        if note:
-            frontmatter, markdown = note
-        else:
-            logging.warning(f"No note found for [[{my_note.note_name}]] so ignoring {len(matches)} potential matches")
-            return
-
+    def add(self, markdown, matches: list[MatchingNote]):
         new_markdown_parts = []
 
         lines_to_process = iter(markdown.strip().split('\n'))
@@ -124,7 +125,7 @@ def format_time(seconds_float) -> str:
     return f"{minutes:02d}:{seconds:02d}.{sub_seconds:03d}"
 
 
-def matching_notes(candidates: list[dict]) -> Generator[MatchingNote, None, None]:
+def matching_notes(watch_words, candidates: list[dict]) -> Generator[MatchingNote, None, None]:
     for candidate in candidates:
         capture = candidate["capture"]
         segments = capture["whisperResult"]["whisperResultContent"]["segments"]
@@ -135,7 +136,7 @@ def matching_notes(candidates: list[dict]) -> Generator[MatchingNote, None, None
             lowered_text = segment["text"].lower()
 
             highlighted_text = lowered_text
-            for word in WATCH_WORDS:
+            for word in watch_words:
                 if word in lowered_text:
                     matched_words.add(word)
                     highlighted_text = highlighted_text.replace(word, f"=={word}==")
