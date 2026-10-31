@@ -58,10 +58,10 @@ def process_messages(messages: list[dict]):
         logging.warning(f"No watch_words (list) in yaml")
         return
 
-    matches: list[MatchingNote] = list(matching_notes(markdown, messages))
+    matches: list[MatchingNote] = list(matching_notes(watch_words, messages))
     if matches:
         document = Document()
-        document.add(watch_words, matches)
+        document.add(markdown, matches)
 
         # FIXME less important:
         #  ping [[Notification Center]]
@@ -125,7 +125,7 @@ def format_time(seconds_float) -> str:
     return f"{minutes:02d}:{seconds:02d}.{sub_seconds:03d}"
 
 
-def matching_notes(watch_words, candidates: list[dict]) -> Generator[MatchingNote, None, None]:
+def matching_notes(watch_words: list[str], candidates: list[dict]) -> Generator[MatchingNote, None, None]:
     for candidate in candidates:
         capture = candidate["capture"]
         segments = capture["whisperResult"]["whisperResultContent"]["segments"]
