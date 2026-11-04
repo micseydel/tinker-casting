@@ -70,24 +70,6 @@ object FitbitModel {
   object SleepJsonProtocol extends DefaultJsonProtocol
     //    with ShapelessJsonSupport
   {
-
-    implicit object ZonedDateTimeFormat extends JsonFormat[ZonedDateTime] {
-      private val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
-
-      def write(obj: ZonedDateTime): JsValue = JsString(obj.toString)
-
-      def read(json: JsValue): ZonedDateTime = json match {
-        case JsString(str) =>
-          try {
-            ZonedDateTime.parse(str, dateTimeFormatter.withZone(ZoneId.systemDefault()))
-          } catch {
-            case _: java.time.format.DateTimeParseException =>
-              ZonedDateTime.parse(str)
-          }
-        case _ => deserializationError("Expected ZonedDateTime as JsString")
-      }
-    }
-
     implicit object DurationFormat extends JsonFormat[Duration] {
       def write(obj: Duration): JsValue = JsNumber(obj.toMillis)
 
@@ -111,6 +93,8 @@ object FitbitModel {
         case other => deserializationError(s"Expected a valid sleep level {restless, asleep, awake, light, wake, deep, rem} but got $other")
       }
     }
+
+    import me.micseydel.util.JsonUtil.ZonedDateTimeJsonFormat
 
     implicit val sleepDataPointFormat: RootJsonFormat[SleepDataPoint] = jsonFormat3(SleepDataPoint)
     implicit val levelSummaryFormat: JsonFormat[LevelSummary] = jsonFormat2(LevelSummary)

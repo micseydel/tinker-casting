@@ -200,8 +200,7 @@ class KibbleDocument:
         self.extracted_events.sort(key=lambda e: e.event_time, reverse=True)
         self.inbox.sort(key=lambda e: e.time)
 
-    def integrate_transcription(self, capture_datetime: datetime.datetime, lowered_text: str, note_id: str):
-        # FIXME: return ack detail stuff
+    def integrate_transcription(self, capture_datetime: datetime.datetime, lowered_text: str, note_id: str) -> str | None:
         block_id_int = str(int(capture_datetime.timestamp()))
         block_id = f"extracted-{block_id_int}"
         ref = f"#^{block_id_int}"
@@ -209,7 +208,7 @@ class KibbleDocument:
         history_bullet = TimestampedMarkdownBullet(capture_datetime, lowered_text, note_id, block_id_int)
         if history_bullet in self.history:
             logging.warning(f"ignoring duplicate for [[{note_id}]]")
-            return
+            return None
 
         self.history.append(history_bullet)
         self.history.sort(key=lambda b: b.time)
@@ -229,12 +228,13 @@ class KibbleDocument:
         else:
             event = EventLine(capture_datetime, extraction, ref, block_id)
             self.extracted_events.append(event)
-            # FIXME: return ack details
 
         assert len(self.extracted_events) == len(set(self.extracted_events))
         assert len(self.inbox) == len(set(self.inbox))
 
         self.sort()
+
+        return extraction[0] if extraction is not None else None
 
     def reprocess(self):
         for item in self.inbox:

@@ -1,9 +1,10 @@
 package me.micseydel.util
 
 import cats.data.NonEmptyList
-import spray.json.{DefaultJsonProtocol, DeserializationException, JsArray, JsNull, JsNumber, JsString, JsValue, JsonFormat, RootJsonFormat, enrichAny}
+import spray.json.{DefaultJsonProtocol, DeserializationException, JsArray, JsNull, JsNumber, JsString, JsValue, JsonFormat, RootJsonFormat, deserializationError, enrichAny}
 
 import java.nio.file.Path
+import java.time.format.DateTimeFormatter
 import java.time.{DateTimeException, Instant, LocalDate, ZoneId, ZonedDateTime}
 
 object JsonUtil {
@@ -19,11 +20,27 @@ object JsonUtil {
   }
 
   implicit object ZonedDateTimeJsonFormat extends RootJsonFormat[ZonedDateTime] {
-    def write(t: ZonedDateTime): JsString = JsString(t.toString)
+    private val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS")
+
+    def write(obj: ZonedDateTime): JsValue = JsString(obj.format(DateTimeFormatter.ISO_ZONED_DATE_TIME))
 
     def read(value: JsValue): ZonedDateTime = value match {
       case JsString(s) =>
-        ZonedDateTime.parse(s)
+        try {
+          try {
+            ZonedDateTime.parse(s, DateTimeFormatter.ISO_ZONED_DATE_TIME)
+          } catch {
+            case _: java.time.format.DateTimeParseException =>
+              try {
+                ZonedDateTime.parse(s, dateTimeFormatter.withZone(ZoneId.systemDefault()))
+              } catch {
+                case _: java.time.format.DateTimeParseException =>
+                  ZonedDateTime.parse(s)
+              }
+          }
+        } catch {
+          case e: Throwable => deserializationError(s"No format strings succeeded for $s", e)
+        }
       case JsNumber(value) =>
         try {
           TimeUtil.pythonEpocheToZonedDateTime(value.longValue)

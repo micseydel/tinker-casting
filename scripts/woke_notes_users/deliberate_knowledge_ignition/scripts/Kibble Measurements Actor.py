@@ -71,27 +71,48 @@ def process_messages(messages: list[dict]):
 
     document: KibbleDocument = KibbleDocument(note)
 
+    matched: list[tuple[str, datetime.date, str | None]] = []
     try:
         for message in messages:
             match = extract_essentials_for_match(message, max_word_count)
             if match is not None:
                 note_id, lowered_text, capture_datetime = match
-                document.integrate_transcription(capture_datetime, lowered_text, note_id)
+                integration_type = document.integrate_transcription(capture_datetime, lowered_text, note_id)
+                matched.append((note_id, capture_datetime.date(), integration_type))
 
         my_note.set_markdown(document.to_markdown())
     except Exception as e:
         logging.exception(f"something unexpected ({e}) went wrong, discarding {len(messages)} messages")
+    else:
+        for note_id, date, integration_type in matched:
+            ack = {
+                "noteId": {"id": note_id},
+                "noteCreationDate": date.isoformat(),
+                "timeOfAck": datetime.datetime.now().astimezone().isoformat(),
+            }
+            if integration_type:
+                ack["details"] = f"Kibble integrated - {integration_type} ([[{note_id}|ref]])"
+                ack["setNoteState"] = "AutomaticallyIntegrated"
+            else:
+                ack["details"] = f"Kibble integration failed ([[{note_id}|ref]])"
+                ack["setNoteState"] = "NeedsAttention"
+            mqtt.publish("[[Chronicler]]", json.dumps(ack))
 
 
 def extract_essentials_for_match(message: dict, max_word_count: int) -> tuple[str, str, datetime.datetime] | None:
     note_id = message["noteId"]["id"]
 
     capture_datetime = None
+    raw_captureTime = None
     try:
-        capture_datetime = datetime.datetime.strptime(message["capture"]["captureTime"][:19], DATE_TIME_FORMAT)
-        lowered_text = message["capture"]["whisperResult"]["whisperResultContent"]["text"].lower().strip()  # FIXME
+        raw_captureTime = message["capture"]["captureTime"]
+        capture_datetime = datetime.datetime.strptime(raw_captureTime[:19], DATE_TIME_FORMAT)
+        lowered_text = message["capture"]["whisperResult"]["whisperResultContent"]["text"].lower()\
+            .strip()  # FIXME
     except Exception as e:
-        raise RuntimeError(f"Failure extracting essential details for note_id {note_id} (capture_datetime={capture_datetime or '<extraction failed>'})") from e
+        raise RuntimeError(f"Failure extracting essential details for note_id [[{note_id}]] "
+                           f"(capture_datetime={capture_datetime or '<extraction failed>'} "
+                           f"for raw_captureTime={raw_captureTime})") from e
     else:
         word_count = len(lowered_text.split())
         if word_count > max_word_count or not mentions_kibble(lowered_text):

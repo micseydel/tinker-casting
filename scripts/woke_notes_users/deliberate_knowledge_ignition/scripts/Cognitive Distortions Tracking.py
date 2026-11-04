@@ -2,7 +2,7 @@ from typing import NamedTuple, Generator, Any
 
 from nervous_notes.nervous_note_router import BatchPublishToNervousNote
 
-from libraries.markdown import DATE_TIME_FORMAT
+from libraries.markdown import DATE_TIME_FORMAT, DATE_TIME_FORMAT_WITHOUT_SECONDS
 
 if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
@@ -150,6 +150,13 @@ def matching_notes(watch_words: list[str], candidates: list[dict]) -> Generator[
 
         if matched_segments:
             note_id = candidate["noteId"]["id"]
-            capture_datetime = datetime.datetime.strptime(capture["captureTime"][:19], DATE_TIME_FORMAT)
+            raw_captureTime = capture["captureTime"]
+            try:
+                capture_datetime = datetime.datetime.strptime(capture["captureTime"][:19], DATE_TIME_FORMAT)
+            except ValueError as e1:
+                try:
+                    capture_datetime = datetime.datetime.strptime(capture["captureTime"][:19], DATE_TIME_FORMAT_WITHOUT_SECONDS)
+                except ValueError as e2:
+                    raise RuntimeError(f"captureTime failed for [[{note_id}]], raw_captureTime={raw_captureTime} (failed for format {DATE_TIME_FORMAT} and fallback format {DATE_TIME_FORMAT_WITHOUT_SECONDS} {e2})") from e1
 
             yield MatchingNote(capture_datetime, note_id, (matched_words, matched_segments))

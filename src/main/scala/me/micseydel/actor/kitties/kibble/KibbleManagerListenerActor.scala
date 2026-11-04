@@ -13,6 +13,8 @@ import me.micseydel.model.{LargeModel, NotedTranscription, TranscriptionCapture,
 import me.micseydel.util.StringImplicits.RichString
 import org.slf4j.Logger
 
+import java.time.ZonedDateTime
+
 object KibbleManagerListenerActor {
   def apply(manager: SpiritRef[KibbleManagerActor.Message])(implicit Tinker: EnhancedTinker[MyCentralCast]): Ability[TinkerListener.Message] =
     TinkerListener.simpleStateless(Gossiper.SubscribeHybrid) { (context, notedTranscription) =>
@@ -75,8 +77,7 @@ object KibbleManagerListenerActor {
                     }
                   }
               }
-
-              acknowledgement
+              Ignored
             } else {
               context.actorContext.log.debug(s"Ignoring because mentionsKibble=$mentionsKibble, mentionsDryFood=$mentionsDryFood")
               Ignored

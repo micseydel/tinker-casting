@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 DATE_TIME_FORMAT = "%Y-%m-%dT%H:%M:%S"
+DATE_TIME_FORMAT_WITHOUT_SECONDS = "%Y-%m-%dT%H:%M"
 
 
 @dataclass(frozen=True, eq=True)

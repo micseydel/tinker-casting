@@ -92,8 +92,6 @@ object RecurringResponsibilityActor {
           }
 
           if (markedAsDone) {
-            val forDay = context.system.clock.today() // FIXME: we can't ack without knowing the day the NoteId was, and this will be mostly right for now 😕 (the race condition is unlikely!)
-            Tinker.userExtension.chronicler !! Chronicler.ListenerAcknowledgement(noteRef.noteId, forDay, context.system.clock.now(), "marked as done", Some(AutomaticallyIntegrated))
             val today = context.system.clock.today()
             noteRef.prepend(today, Some(today.plusDays(config.interval_days)), None) match {
               case Failure(exception) => context.actorContext.log.error("Something went wrong prepending", exception)
@@ -170,8 +168,6 @@ object RecurringResponsibilityActor {
                 manager !! RecurringResponsibilityManager.Track(noteRef.noteId.id, nextTrigger)
                 timeKeeper !! TimeKeeper.RemindMeAt(nextTrigger, context.self, MidnightForNextNotificationDayTimer, Some(MidnightForNextNotificationDayTimer))
                 context.actorContext.log.info(s"Prepending today ($Today) and setting timer for $nextTrigger")
-                val forDay = context.system.clock.today()
-                Tinker.userExtension.chronicler !! Chronicler.ListenerAcknowledgement(noteRef.noteId, forDay, context.system.clock.now(), "marked as done", Some(AutomaticallyIntegrated))
                 noteRef.prepend(Today, Some(nextTrigger), None)
             }
 

@@ -7,6 +7,8 @@ import os
 import json
 from glob import glob
 
+SIMULATE_OPTIONAL_ZERO_SECONDS = True  # FIXME
+
 vault_json = "/Users/micseydel/obsidian_vaults/deliberate_knowledge_accretion/json"
 
 
@@ -68,7 +70,7 @@ def on_note_modified():
         sleep(1)  # wait a bit for startup
 
         published_to_mqtt = 0
-        batch_to_publish = []
+        batch_to_publish: list[dict] = []
         candidates.sort()
         for candidate in candidates:
             with open(candidate) as f:
@@ -85,8 +87,18 @@ def on_note_modified():
                         # =>
                         # Transcription for mobile_audio_capture_202609104628.wav
 
+                        hour = capture_time[:2]
+                        minute = capture_time[2:4]
+                        second = capture_time[4:6]
+
+                        captureTime: str
+                        if SIMULATE_OPTIONAL_ZERO_SECONDS:
+                            captureTime = hour + ":" + minute
+                        else:
+                            captureTime = hour + ":" + minute + ":" + second
+
+                        # DATE_TIME_FORMAT = "%Y-%m-%dT%H:%M:%S"
                         date = before[-8:]
-                        captureTime = capture_time[:2] + ":" + capture_time[2:4] + ":" + capture_time[4:6]
                         captureDateTime = date[:4] + '-' + date[4:6] + '-' + date[6:] + "T" + captureTime
 
                         data = {
