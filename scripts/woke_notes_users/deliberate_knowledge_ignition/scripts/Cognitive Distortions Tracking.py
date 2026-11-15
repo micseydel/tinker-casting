@@ -8,6 +8,7 @@ if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
 
 
+# model is NotedTranscription in Scala
 TRANSCRIPTION_TOPIC = "[[Gossiper]]/publish/WhisperLarge"
 
 

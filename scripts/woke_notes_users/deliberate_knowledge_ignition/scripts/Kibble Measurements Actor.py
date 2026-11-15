@@ -72,6 +72,7 @@ def process_messages(messages: list[dict]):
     document: KibbleDocument = KibbleDocument(note)
 
     matched: list[tuple[str, datetime.date, str | None]] = []
+    note_id = None
     try:
         for message in messages:
             match = extract_essentials_for_match(message, max_word_count)
@@ -82,7 +83,7 @@ def process_messages(messages: list[dict]):
 
         my_note.set_markdown(document.to_markdown())
     except Exception as e:
-        logging.exception(f"something unexpected ({e}) went wrong, discarding {len(messages)} messages")
+        logging.exception(f"something unexpected ({e}) went wrong, discarding {len(messages)} messages, latest note_id={note_id}")
     else:
         for note_id, date, integration_type in matched:
             ack = {

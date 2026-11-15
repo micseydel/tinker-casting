@@ -7,7 +7,7 @@ import os
 import json
 from glob import glob
 
-SIMULATE_OPTIONAL_ZERO_SECONDS = True  # FIXME
+SIMULATE_OPTIONAL_ZERO_SECONDS = False  # FIXME move to yaml?
 
 vault_json = "/Users/micseydel/obsidian_vaults/deliberate_knowledge_accretion/json"
 
@@ -92,7 +92,7 @@ def on_note_modified():
                         second = capture_time[4:6]
 
                         captureTime: str
-                        if SIMULATE_OPTIONAL_ZERO_SECONDS:
+                        if SIMULATE_OPTIONAL_ZERO_SECONDS and second == "00":
                             captureTime = hour + ":" + minute
                         else:
                             captureTime = hour + ":" + minute + ":" + second

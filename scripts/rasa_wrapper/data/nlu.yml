@@ -56,6 +56,7 @@ nlu:
       - I believe [Butter](cat:Butter) is using [the back glitter box](litterbox:back).
       - I just heard [peanut](cat:Peanut) pee in [the back litter box](litterbox:back).
       - [Butter](cat:Butter) just pooped in [the back litter box](litterbox:back).
+      - [Peanut](cat:Peanut) is using [the back litter box](litterbox:back)
 # need to add capturing senses!
 
   - intent: posthoc_litter_observation
@@ -177,6 +178,15 @@ nlu:
       - I just sifted [a sticky pee clump](urine:one) from [the front litter box](litterbox:front).
       - I just sifted [a sticky peak lump](urine:one) from [the back litter box](litterbox:back).
       - I just lifted [a key clump](urine:one) from [the front letterbox](litterbox:front).
+      - I just sifted [a peak lump](urine:one) from [the front glitter box](litterbox:front).
+      - I just sifted [pee](urine:one) and [poo](poop:one) from [the front litter box](litterbox:front).
+      - I just sifted [poop](poop:one) and [two sticky pee clumps](urine:two) from [the front litter box](litterbox:front).
+      - I just sifted [a pecan](urine:one) from [the front litter box](litterbox:front).
+      - I just sifted [a couple pea clumps](urine:two) from [the front litter box](litterbox:front).
+      - I just sifted [poop](poop:one) and [a small pee clump](urine:one) from [the back litter box](litterbox:back).
+      - I just sifted [a loose pea clump](urine:one) from [the back litter box](litterbox:back).
+      - I just sifted [poop](poop:one) and [a small pee clump](urine:one) from [the back litter box](litterbox:back).
+      - I just sifted [three peak lumps](urine:three) from [the front litter box](litterbox:front)
 
   - lookup: color
     examples: |
@@ -221,6 +231,7 @@ nlu:
       - Set all the lights to [white](color:white).
       - Set all lights to [on](light_state:on).
       - Set the lights to [100](brightness:100)% [weight](color:white)
+      - Set the lights to [100](brightness:100)% [white](color:white)
 
 # ask when Peanut last peed / how long since he last peed
 
@@ -252,3 +263,4 @@ nlu:
       - I just discarded 87 grams of dry food kibble.
       - I just measured 139 grams of carryover dry food kibble.
       - Butter just had a couple of sneezes and I am also feeling a little sneezy and sniffly.
+      - Remind me, I just opened a fresh packet of alcohol wipes.

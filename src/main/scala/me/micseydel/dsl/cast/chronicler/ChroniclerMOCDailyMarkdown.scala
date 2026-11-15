@@ -15,7 +15,7 @@ import scala.annotation.tailrec
 
 object ChroniclerMOCDailyMarkdown {
 
-  def updatedMarkdown(markdown: String, message: MarkdownMutatingMessage)(implicit log: Logger): String = {
+  def updatedMarkdown(forDate: LocalDate, markdown: String, message: MarkdownMutatingMessage)(implicit log: Logger): String = {
     val document = parse(
       markdown
         .replace("~~~~", "~~") // FIXME: HACK HACK HACK (is this a code problem, or an Obsidian Sync problem?)
@@ -24,7 +24,7 @@ object ChroniclerMOCDailyMarkdown {
       case AddNote(noteEntry) =>
         document.addEntry(noteEntry)
       case ack@ListenerAcknowledgement(_, _, _, _, _) =>
-        document.addAcknowledgement(ack)
+        document.addAcknowledgement(forDate, ack)
     }).toMarkdown
   }
 
@@ -95,8 +95,13 @@ object ChroniclerMOCDailyMarkdown {
       getNoteId(contents).contains(noteId)
     }
 
-    private def addComment(existing: List[String], listenerAcknowledgement: ListenerAcknowledgement)(implicit log: Logger): List[String] = {
-      val formattedTime = TimeUtil.WithinDayDateTimeFormatter.format(listenerAcknowledgement.time)
+    private def addComment(forDate: LocalDate, existing: List[String], listenerAcknowledgement: ListenerAcknowledgement)(implicit log: Logger): List[String] = {
+      // FIXME: sloppy mix of AM and not, low priority
+      val formattedTime = if (listenerAcknowledgement.time.toLocalDate == forDate) {
+        TimeUtil.WithinDayDateTimeFormatter.format(listenerAcknowledgement.time)
+      } else {
+        TimeUtil.YearMonthDayTimeSecondFormatter.format(listenerAcknowledgement.time)
+      }
       val newComment = s"    - \\[$formattedTime\\] ${listenerAcknowledgement.details}"
       existing.map(string => ParseUtil.extractLocalTimeFromBrackets(string.trim.drop(2)).map(_ -> string)).partitionMap {
         case Validated.Valid(tuple) => Left(tuple)
@@ -111,7 +116,7 @@ object ChroniclerMOCDailyMarkdown {
       }
     }
 
-    def addAcknowledgement(listenerAcknowledgement: ListenerAcknowledgement)(implicit log: Logger): Document = {
+    def addAcknowledgement(forDate: LocalDate, listenerAcknowledgement: ListenerAcknowledgement)(implicit log: Logger): Document = {
       all.collectFirst {
         case entry@ParseSuccessGenericTimedListItem(_, contents, _, _) if contentsHasNoteId(contents, listenerAcknowledgement.noteRef) =>
           entry
@@ -127,7 +132,7 @@ object ChroniclerMOCDailyMarkdown {
               case ChroniclerMOC.NeedsAttention => Todo
               case ChroniclerMOC.AutomaticallyIntegrated => StruckThrough // FIXME: Completed
             },
-            addComment(comments, listenerAcknowledgement)
+            addComment(forDate, comments, listenerAcknowledgement)
           )
 
           val filteredNotesWithoutAcknowledgements = notesWithoutAcknowledgements.filter {

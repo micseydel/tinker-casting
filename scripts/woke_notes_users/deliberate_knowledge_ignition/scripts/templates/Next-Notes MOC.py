@@ -26,7 +26,6 @@ default_interval_days: {DEFAULT_INTERVAL_DAYS}
 
 
 def on_note_modified():
-    logging.info("[Next-Notes Moc.py:on_note_modified] CANARY")
     note = my_note.note_if_markdown_starts_with_pressed_button()
     if note:
         frontmatter, markdown = note

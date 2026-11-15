@@ -262,6 +262,8 @@ class JsonlRef[T](jsonRef: JsonRef)(implicit jsonFormat: JsonFormat[T]) extends 
   }
 
   def append(t: T): Try[NoOp.type] = {
+    // FIXME: is the \n really needed here? there are observed double-newlines
+    // FIXME: ALSO - should make this idempotent or document that callers need to handle that
     jsonRef.append(t.toJson(jsonFormat).compactPrint + "\n")
   }
 

@@ -97,6 +97,7 @@ object HueListener {
               val confidence = rasaResult.intent.confidence
               dailyNoteLookup.lookupOrCreate(noteId) {
                 // base and/or large whisper may fail, so this must be flexible
+                // FIXME lister -> listener
                 context.cast(HueListerHelperForNote(noteId, context.self), s"""HueListerHelperForNote-${noteId.id.split(" ").toList.last}""")
               } match {
                 case (potentiallyUpdated, delegate) =>

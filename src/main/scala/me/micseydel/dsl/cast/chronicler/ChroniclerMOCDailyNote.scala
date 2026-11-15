@@ -57,11 +57,11 @@ object ChroniclerMOCDailyNote {
         case message: MarkdownMutatingMessage =>
           (noteRef.readMarkdownSafer() match {
             case NoteRef.Contents(Success(markdown)) =>
-              val latestMarkdown = ChroniclerMOCDailyMarkdown.updatedMarkdown(markdown, message)
+              val latestMarkdown = ChroniclerMOCDailyMarkdown.updatedMarkdown(forDate, markdown, message)
               Success(latestMarkdown)
             case NoteRef.Contents(f@Failure(exception)) => f
             case NoteRef.FileDoesNotExist =>
-              Success(ChroniclerMOCDailyMarkdown.updatedMarkdown("", message))
+              Success(ChroniclerMOCDailyMarkdown.updatedMarkdown(forDate, "", message))
           }).flatMap(noteRef.setMarkdown)
 
           Tinker.steadily

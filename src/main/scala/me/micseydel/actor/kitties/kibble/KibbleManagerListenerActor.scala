@@ -49,7 +49,7 @@ object KibbleManagerListenerActor {
                   } else {
                     getContainer(text) match {
                       case None =>
-                        context.actorContext.log.warn(s"Kibble/dry food mentioned and identified mass ${mass}g but could not identify container: $text")
+                        context.actorContext.log.debug(s"Kibble/dry food mentioned and identified mass ${mass}g but could not identify container: $text")
                         manager !! KibbleManagerActor.MaybeHeardKibbleMention(nt)
                         Ignored
                       case Some(container) =>
@@ -139,7 +139,7 @@ object KibbleManagerListenerActor {
                 } else {
                   getContainer(text) match {
                     case None =>
-                      log.warn(s"Kibble/dry food mentioned and identified mass ${mass}g but could not identify container: $text")
+                      log.debug(s"Kibble/dry food mentioned and identified mass ${mass}g but could not identify container: $text")
                       KibbleManagerActor.MaybeHeardKibbleMention(nt)
                     case Some(container) =>
                       if (isRefill(lowerText)) {
