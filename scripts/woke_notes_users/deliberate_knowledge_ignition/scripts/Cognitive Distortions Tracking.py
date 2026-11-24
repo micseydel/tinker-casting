@@ -44,6 +44,7 @@ class MatchingNote(NamedTuple):
     note_id: str
     # match_words -> segments
     segments: tuple[set[str], list[MatchingSegment]]
+    total_word_count: int
 
 
 def process_messages(messages: list[dict]):
@@ -109,8 +110,9 @@ class Document:
 
 
 def format_matches(matches: list[MatchingNote]) -> Generator[tuple[datetime.datetime, list[str]], None, None]:
-    for capture_datetime, note_id, (matched_words, matched_segments) in matches:
-        lines_to_add = [f"- \\[{capture_datetime.strftime(DATE_TIME_FORMAT)}] {matched_words} ([[{note_id}|ref]])"]
+    for capture_datetime, note_id, (matched_words, matched_segments), total_word_count in matches:
+        # FIXME matched_words as a Counter instead of a set?
+        lines_to_add = [f"- \\[{capture_datetime.strftime(DATE_TIME_FORMAT)}] {matched_words} in {total_word_count} words ([[{note_id}|ref]])"]
         for start, text, block_id in matched_segments:
             lines_to_add.append(f"    - \\[{format_time(start)}] {text} ([[{note_id}#^{block_id}|ref]])")
         yield capture_datetime, lines_to_add
@@ -130,6 +132,7 @@ def matching_notes(watch_words: list[str], candidates: list[dict]) -> Generator[
     for candidate in candidates:
         capture = candidate["capture"]
         segments = capture["whisperResult"]["whisperResultContent"]["segments"]
+        full_text = capture["whisperResult"]["whisperResultContent"]["text"]
 
         matched_words: set[str] = set()
         matched_segments = []
@@ -160,4 +163,4 @@ def matching_notes(watch_words: list[str], candidates: list[dict]) -> Generator[
                 except ValueError as e2:
                     raise RuntimeError(f"captureTime failed for [[{note_id}]], raw_captureTime={raw_captureTime} (failed for format {DATE_TIME_FORMAT} and fallback format {DATE_TIME_FORMAT_WITHOUT_SECONDS} {e2})") from e1
 
-            yield MatchingNote(capture_datetime, note_id, (matched_words, matched_segments))
+            yield MatchingNote(capture_datetime, note_id, (matched_words, matched_segments), len(full_text.split()))
