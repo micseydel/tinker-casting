@@ -118,7 +118,9 @@ object RecurringResponsibilityActor {
           case Failure(_: FileNotFoundException) =>
             context.actorContext.log.warn(s"File ${noteRef.noteId} did not exist")
             Tinker.ignore
-          case Failure(exception) => throw exception // FIXME
+          case Failure(exception) =>
+            context.actorContext.log.error(s"[[${noteRef.noteId}]]", exception)
+            Tinker.steadily
 
           case Success(doc@Document(config, markedAsDone, _)) =>
             val Today = context.system.clock.today()
@@ -299,7 +301,7 @@ object RecurringResponsibilityActor {
       }
     }
 
-    def getDocument()(implicit log: Logger): Try[Document] = {
+    def getDocument(): Try[Document] = {
       noteRef.readNote().flatMap { case Note(markdown, frontmatter) =>
         import RecurringResponsibilityActorDocument.YamlProtocol.configYamlFormat
         val parsedConfig = Try(frontmatter.get.parseYaml.convertTo[FrontmatterConfig]) // FIXME: .get
