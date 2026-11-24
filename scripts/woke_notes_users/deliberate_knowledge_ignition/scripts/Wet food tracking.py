@@ -25,6 +25,7 @@ def on_note_modified():
                 break
 
         ints = []
+        labels = []
         raw_data_keep = []
         for line_number, line in lines:
             if not line:
@@ -45,9 +46,11 @@ def on_note_modified():
                 logging.warning(f"Ignoring line {line_number}, no int found")
             else:
                 ints.append(value)
+                date = extract_date(line)
+                labels.append(date or "")
 
-        # FIXME: dates for labels, move empty weight to yaml?
-        chart = simple_chart([""]*len(ints), "Wet food", [i-210 for i in ints])
+        # FIXME: move empty weight to yaml?
+        chart = simple_chart(labels, "Wet food", [i-210 for i in ints])
 
         my_note.set_markdown(
 f"""- [ ] ^button
@@ -65,6 +68,17 @@ f"""- [ ] ^button
 
 def joined(elements) -> str:
     return '\n'.join(elements)
+
+
+def extract_date(text: str) -> str | None:
+    results = set(re.findall(r'\d{4}-\d{2}-\d{2}', text))
+    if not results:
+        return None
+    elif len(results) == 1:
+        return next(iter(results))
+    else:
+        logging.warning(f"Ambiguous date: {text}")
+        return None
 
 
 def get_last_int(text) -> int | None:
