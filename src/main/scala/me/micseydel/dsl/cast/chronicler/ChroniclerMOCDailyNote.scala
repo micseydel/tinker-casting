@@ -83,6 +83,7 @@ object ChroniclerMOCDailyNote {
                       context.actorContext.log.warn(s"[CANARY] Unexpected failure for $forDate", exception)
                       false
                     case Success(markdown) =>
+                      // FIXME: this should look at the section and verify that the contents contains at least one entry that hasn't already been manually resolved
                       val hasNotesWithoutAck = markdown.contains("# Notes without acknowledgements")
                       context.actorContext.log.info(s"[CANARY] markdown of length ${markdown.length} hasNotesWithoutAck=$hasNotesWithoutAck for midnight $midnight")
                       hasNotesWithoutAck

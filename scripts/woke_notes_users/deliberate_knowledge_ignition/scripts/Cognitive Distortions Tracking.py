@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import NamedTuple, Generator, Any
 
 from nervous_notes.nervous_note_router import BatchPublishToNervousNote
@@ -43,7 +44,7 @@ class MatchingNote(NamedTuple):
     capture_datetime: datetime.datetime
     note_id: str
     # match_words -> segments
-    segments: tuple[set[str], list[MatchingSegment]]
+    segments: tuple[Counter[str], list[MatchingSegment]]
     total_word_count: int
 
 
@@ -99,6 +100,9 @@ class Document:
                 else:
                     pending_block[1].append(inbox_line)
 
+            if pending_block:
+                yield pending_block
+
         blocks: list[tuple[datetime.datetime, list[str]]] = list(inbox_to_blocks())
         blocks.extend(format_matches(matches))
         blocks.sort(reverse=True)
@@ -106,13 +110,15 @@ class Document:
         for time, block in blocks:
             new_markdown_parts.extend(block)
 
+        new_markdown_parts.append('')  # end with a newline
+
         my_note.set_markdown('\n'.join(new_markdown_parts))
 
 
 def format_matches(matches: list[MatchingNote]) -> Generator[tuple[datetime.datetime, list[str]], None, None]:
     for capture_datetime, note_id, (matched_words, matched_segments), total_word_count in matches:
         # FIXME matched_words as a Counter instead of a set?
-        lines_to_add = [f"- \\[{capture_datetime.strftime(DATE_TIME_FORMAT)}] {matched_words} in {total_word_count} words ([[{note_id}|ref]])"]
+        lines_to_add = [f"- \\[{capture_datetime.strftime(DATE_TIME_FORMAT)}] {dict(matched_words)} in {total_word_count} words ([[{note_id}|ref]])"]
         for start, text, block_id in matched_segments:
             lines_to_add.append(f"    - \\[{format_time(start)}] {text} ([[{note_id}#^{block_id}|ref]])")
         yield capture_datetime, lines_to_add
@@ -134,15 +140,16 @@ def matching_notes(watch_words: list[str], candidates: list[dict]) -> Generator[
         segments = capture["whisperResult"]["whisperResultContent"]["segments"]
         full_text = capture["whisperResult"]["whisperResultContent"]["text"]
 
-        matched_words: set[str] = set()
+        matched_words: Counter[str] = Counter()
         matched_segments = []
         for index, segment in enumerate(segments):
             lowered_text = segment["text"].lower()
 
             highlighted_text = lowered_text
             for word in watch_words:
-                if word in lowered_text:
-                    matched_words.add(word)
+                occurrences_in_segment = lowered_text.count(word)
+                if occurrences_in_segment:
+                    matched_words[word] += occurrences_in_segment
                     highlighted_text = highlighted_text.replace(word, f"=={word}==")
 
             if lowered_text != highlighted_text:

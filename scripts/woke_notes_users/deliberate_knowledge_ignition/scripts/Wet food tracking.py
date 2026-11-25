@@ -65,6 +65,12 @@ f"""- [ ] ^button
 {joined(raw_data_keep)}
 """)
 
+# calories https://www.chewy.com/royal-canin-veterinary-diet-adult/dp/325618
+# 820 kcal/kg, 119 kcal/5.1-oz can (145 grams) (apparently it's mostly "moisture")
+# I add <30mL, which is negligible
+# corrected_weight to kcal = *119/145 (.82)
+# KIBBLE -> 3625kcal/kg ("ME"?), so *3.625
+
 
 def joined(elements) -> str:
     return '\n'.join(elements)

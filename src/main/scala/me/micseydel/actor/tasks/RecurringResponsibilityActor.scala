@@ -1,7 +1,6 @@
 package me.micseydel.actor.tasks
 
 import cats.data.Validated
-import cats.data.Validated.{Invalid, Valid}
 import cats.implicits.catsSyntaxValidatedId
 import me.micseydel.actor.FolderWatcherActor.Ping
 import me.micseydel.actor.notifications.NotificationCenterManager
@@ -16,14 +15,13 @@ import me.micseydel.dsl.cast.{Gossiper, TimeKeeper}
 import me.micseydel.dsl.tinkerer.AttentiveNoteMakingTinkerer
 import me.micseydel.model.{NotedTranscription, TranscriptionCapture, WhisperResult}
 import me.micseydel.util.TimeUtil
-import me.micseydel.vault.persistence.{BasicNoteRef, NoteRef}
-import me.micseydel.vault.{Note, NoteId, VaultPath}
+import me.micseydel.vault.persistence.NoteRef
+import me.micseydel.vault.{Note, NoteId}
 import me.micseydel.{Common, NoOp}
 import net.jcazevedo.moultingyaml.*
 import org.slf4j.Logger
 
 import java.io.FileNotFoundException
-import java.security.MessageDigest
 import java.time.format.DateTimeFormatter
 import java.time.{LocalDate, LocalTime, ZonedDateTime}
 import scala.concurrent.duration.{DurationInt, DurationLong}
@@ -329,7 +327,12 @@ object RecurringResponsibilityActor {
 }
 
 object RecurringResponsibilityActorDocument {
-  case class FrontmatterConfig(interval_days: Int, voice_completion: Option[VoiceCompletion], nag_daily: Option[Boolean], ntfy_if_late: Option[NtfyIfLate])
+  case class FrontmatterConfig(
+                                interval_days: Int,
+                                voice_completion: Option[VoiceCompletion],
+                                nag_daily: Option[Boolean],
+                                ntfy_if_late: Option[NtfyIfLate]
+                              )
 
   case class Document(config: FrontmatterConfig, markedAsDone: Boolean, itemsAfterDone: List[String]) {
     def latestEntry: Option[LocalDate] = {
