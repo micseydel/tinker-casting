@@ -57,6 +57,11 @@ nlu:
       - I just heard [peanut](cat:Peanut) pee in [the back litter box](litterbox:back).
       - [Butter](cat:Butter) just pooped in [the back litter box](litterbox:back).
       - [Peanut](cat:Peanut) is using [the back litter box](litterbox:back)
+      - One of the cats just used [the front litter box](litterbox:front).
+      - [Peanut](cat:Peanut) is using the front, rather than [the back, litter box](litterbox:back)
+      - I can hear one of the cats using [the black litter box](litterbox:back).
+      - One of the cats used [the front litter box](litterbox:front).
+      - I suspect [Butter](cat:Butter) used the front earlier, [front letterbox](litterbox:front) earlier.
 # need to add capturing senses!
 
   - intent: posthoc_litter_observation
@@ -77,6 +82,7 @@ nlu:
       - [The back litter](litterbox:back) is [soil](litterstatus:dirty).
       - [The back letterbox](litterbox:back) is [soiled](litterstatus:dirty).
       - It looks like [the back letter](litterbox:back) was [used](litterstatus:dirty) while I was in the shower.
+      - [The back litter box](litterbox:back) is currently [dirty](litterstatus:dirty).
 
   - intent: observe_sifted_contents
     examples: |
