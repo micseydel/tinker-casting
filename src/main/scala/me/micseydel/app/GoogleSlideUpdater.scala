@@ -11,6 +11,7 @@ import me.micseydel.dsl.tinkerer.NoteMakingTinkerer
 import me.micseydel.dsl.{Operator, Tinker, TinkerColor, TinkerContext}
 
 import scala.jdk.CollectionConverters.*
+import scala.util.{Failure, Success, Try}
 
 
 object GoogleSlideUpdater {
@@ -55,20 +56,30 @@ object GoogleSlideUpdater {
         val batchUpdateRequest = new BatchUpdatePresentationRequest()
           .setRequests((replacementRequests ++ speakerNotesRequests).asJava)
 
-        // FIXME: move into a Future
-        service.presentations
-          .batchUpdate(presentationId, batchUpdateRequest)
-          .execute()
-        context.self !! SaveSlideInfoToNote(presentationId)
+        // FIXME: move into a Future/pipetoself, and handle java.net.SocketTimeoutException with retries
+        Try(
+          service.presentations
+            .batchUpdate(presentationId, batchUpdateRequest)
+            .execute()
+        ) match {
+          case Failure(exception) =>
+            context.actorContext.log.error(s"Failed to batch update $presentationId", exception)
+          case Success(batchResponseResult) =>
+            context.self !! SaveSlideInfoToNote(batchResponseResult.getPresentationId)
+        }
 
         Tinker.steadily
 
       case SaveSlideInfoToNote(presentationId) =>
-        val response = service.presentations.get(presentationId).execute
-        val slides: List[Page] = response.getSlides.asScala.toList
-        noteRef.setMarkdown(s"- Generated: ${context.system.clock.now()}\n\n" + slides.zipWithIndex.map { case (page, index) =>
-          s"# Slide $index\n\n```json\n$page\n```"
-        }.mkString("\n\n"))
+        // FIXME: move into a Future/pipetoself, and handle java.net.SocketTimeoutException with retries
+        Try(service.presentations.get(presentationId).execute) match {
+          case Failure(exception) => context.actorContext.log.error(s"Failed to get slides for $presentationId", exception)
+          case Success(response) =>
+            val slides: List[Page] = response.getSlides.asScala.toList
+            noteRef.setMarkdown(s"- Generated: ${context.system.clock.now()}\n\n" + slides.zipWithIndex.map { case (page, index) =>
+              s"# Slide $index\n\n```json\n$page\n```"
+            }.mkString("\n\n"))
+        }
         Tinker.steadily
     }
   }
