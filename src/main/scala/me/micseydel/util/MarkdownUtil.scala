@@ -3,10 +3,12 @@ package me.micseydel.util
 import cats.data.{NonEmptyList, Validated, ValidatedNel}
 import cats.implicits.catsSyntaxValidatedId
 import me.micseydel.vault.LinkId
+import me.micseydel.vault.persistence.NoteRef
 
 import java.time.{LocalDate, ZonedDateTime}
 import java.time.format.DateTimeFormatter
 import java.time.temporal.Temporal
+import scala.util.{Failure, Success}
 
 object MarkdownUtil {
   def listLineWithRef(line: String, refLink: LinkId, beforeTimestamp: Option[String] = None, blockId: Option[String] = None): String = {

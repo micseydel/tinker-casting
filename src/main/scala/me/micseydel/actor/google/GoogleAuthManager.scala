@@ -13,12 +13,14 @@ import com.google.api.services.calendar.CalendarScopes
 import com.google.api.services.slides.v1.SlidesScopes
 import me.micseydel.Common
 import me.micseydel.Common.getValidatedStringFromConfig
+import me.micseydel.actor.FolderWatcherActor.Ping
 import me.micseydel.actor.GmailExperimentActor
 import me.micseydel.actor.google.GmailActor.AuthExpiredNotificationId
 import me.micseydel.actor.notifications.NotificationCenterManager
 import me.micseydel.app.GoogleSlideUpdater
 import me.micseydel.dsl.Tinker.Ability
-import me.micseydel.dsl.tinkerer.NoteMakingTinkerer
+import me.micseydel.dsl.TypedMqtt.Publish
+import me.micseydel.dsl.tinkerer.AttentiveNoteMakingTinkerer
 import me.micseydel.dsl.{Tinker, TinkerColor, TinkerContext}
 import me.micseydel.vault.persistence.NoteRef
 
@@ -29,28 +31,55 @@ import scala.util.{Failure, Success}
 object GoogleAuthManager {
   sealed trait Message
 
-  def apply()(implicit Tinker: Tinker): Ability[Message] = NoteMakingTinkerer("Google API Configuration", TinkerColor.random(), "🕸️") { (context, noteRef) =>
+  private case class ReceivePing(ping: Ping) extends Message
+
+  def apply()(implicit Tinker: Tinker): Ability[Message] = AttentiveNoteMakingTinkerer[Message, ReceivePing]("Google API Configuration", TinkerColor.random(), "🕸️", ReceivePing) { (context, noteRef) =>
     implicit val tc: TinkerContext[?] = context
+    implicit val nr: NoteRef = noteRef
+
     noteRef.getDocument() match {
       case Validated.Valid(config: GmailConfig) =>
         // FIXME: this should almost certainly be pipeToSelf'd with a Future
-        val credential: Credential = GmailAuth.authenticate(config.credentialsPath, config.tokensPath)
+        val (details: GoogleClientSecrets.Details, credential: Credential) =
+          GmailAuth.authenticate(config.credentialsPath, config.tokensPath)
         context.system.notifier !! NotificationCenterManager.CompleteNotification(AuthExpiredNotificationId.id)
-        behavior(credential)
+        behavior(details, credential)
       case Validated.Invalid(e) =>
         context.actorContext.log.warn(s"Failed to get config: $e")
         Tinker.ignore
     }
   }
 
-  private def behavior(credential: Credential)(implicit Tinker: Tinker): Ability[Message] = Tinker.setup { context =>
+  private def behavior(details: GoogleClientSecrets.Details, credential: Credential)(implicit Tinker: Tinker, noteRef: NoteRef): Ability[Message] = Tinker.setup { context =>
     val gmail = context.cast(GmailExperimentActor(credential), "GmailExperimentActor")
     val calendar = context.cast(GoogleCalendarActor(credential), "GoogleCalendarActor")
     val slides = context.cast(GoogleSlideUpdater(credential), "GoogleSlideUpdaterActorEXPERIMENT")
 
     // FIXME: swap the experiment actor above out so I can register with Operator here instead of in the actors
     //   then, update the auth code so that it refreshes automatically
-    Tinker.ignore
+
+    Tinker.receiveMessage {
+      case ReceivePing(_) =>
+        if (noteRef.checkBoxIsChecked()) {
+          context.actorContext.log.warn("Publishing auth to mqtt")
+
+          val accessToken = credential.getAccessToken
+          val refreshToken = credential.getRefreshToken
+          val expirationTimeMillis = credential.getExpirationTimeMilliseconds
+
+          val tokenJson = s"""{
+  "access_token": "$accessToken",
+  "refresh_token": "$refreshToken",
+  "expiry_millis": $expirationTimeMillis,
+  "client_id": "${details.getClientId}",
+  "client_secret": "${details.getClientSecret}"
+}"""
+          context.system.mqtt ! Publish("google_auth", tokenJson.getBytes)
+          // FIXME reset the button
+        }
+
+        Tinker.steadily
+    }
   }
 
   //
@@ -77,12 +106,19 @@ object GoogleAuthManager {
           }
       }
     }
+
+    def checkBoxIsChecked(): Boolean =
+      noteRef.readMarkdown()
+        .map(markdown => markdown.startsWith("- [x] ")) match {
+        case Failure(exception) => throw exception
+        case Success(result) => result
+      }
   }
 }
 
 
 private object GmailAuth {
-  def authenticate(credentialsPath: String, tokensDir: String): Credential = {
+  def authenticate(credentialsPath: String, tokensDir: String): (GoogleClientSecrets.Details, Credential) = {
     val httpTransport = GoogleNetHttpTransport.newTrustedTransport()
     val jsonFactory = GsonFactory.getDefaultInstance
 
@@ -114,7 +150,7 @@ private object GmailAuth {
     // FIXME: use event logger instead?
     val receiver = new LocalServerReceiver.Builder().setPort(8888).build()
 
-    new AuthorizationCodeInstalledApp(flow, receiver).authorize("user")
+    (clientSecrets.getDetails, new AuthorizationCodeInstalledApp(flow, receiver).authorize("user"))
   }
 }
 

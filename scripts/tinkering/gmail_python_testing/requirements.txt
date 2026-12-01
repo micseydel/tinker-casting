@@ -1,0 +1,6 @@
+-e /Users/micseydel/coding/nervous_notes
+
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
+

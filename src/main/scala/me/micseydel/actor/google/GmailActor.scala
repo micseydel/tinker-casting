@@ -153,15 +153,15 @@ object GmailActor {
       case ReceiveInbox(maybeEmails) =>
         maybeEmails match {
           case Failure(exception: com.google.api.client.auth.oauth2.TokenResponseException) =>
-            (exception.getDetails.getErrorDescription, exception.getDetails.getError) match {
+            (exception.getDetails.getError, exception.getDetails.getErrorDescription) match {
               case ("invalid_grant", "Token has been expired or revoked.") =>
                 if (context.actorContext.log.isDebugEnabled) {
                   context.actorContext.log.warn("Failed to fetch Gmail - token needs refresh", exception)
                 } else {
                   context.actorContext.log.warn("Failed to fetch Gmail - token needs refresh")
                 }
-              case _ =>
-                context.actorContext.log.error("Failed to fetch Gmail", exception)
+              case (err, descr) =>
+                context.actorContext.log.error(s"Failed to fetch Gmail ($err, $descr)", exception)
             }
           case Failure(exception) => context.actorContext.log.error("Failed to fetch Gmail", exception)
           case Success(newEmails) =>
