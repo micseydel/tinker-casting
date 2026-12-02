@@ -1,4 +1,4 @@
--e /Users/micseydel/coding/nervous_notes
+-e /Users/micseydel/coding/knowlons
 
 google-api-python-client
 google-auth-httplib2

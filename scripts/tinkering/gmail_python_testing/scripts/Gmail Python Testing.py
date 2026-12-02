@@ -9,9 +9,7 @@ import googleapiclient
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
-if TYPE_CHECKING:  # IDE support
-    from nervous_notes.knowlons import events
-    from nervous_notes.knowlons.knowlons import Knowlon, KnowlonContext
+from knowlons import Knowlon, KnowlonContext, events
 
 TOPIC = "google_auth"
 
@@ -48,15 +46,29 @@ def behavior(service: googleapiclient.discovery.Resource | None = None) -> Knowl
                 time.sleep(0.5)
                 context.my_note.reset_button_at_start_of_markdown()
         elif isinstance(event, events.Message):
-            if isinstance(event.message, tuple) and event.message and event.message[0] == "REQUEST":
-                _, q, labelIds, maxResults, reply_to = event.message
-                if service is not None:
+            if service is None:
+                logging.info("Ignoring a message, no service initialized")
+                return
+
+            if isinstance(event.message, tuple) and event.message:
+                if event.message[0] == "REQUEST":
+                    _, reply_to, q, labelIds, maxResults = event.message
                     emails = list(fetch_emails(service, q, labelIds, maxResults))
                     context.send_message(reply_to, emails)
+                elif event.message[0] == "QUERY_FOR_IDS":
+                    _, reply_to, q, labelIds, maxResults = event.message
+                    email_stubs = list(do_query(service, q, labelIds, maxResults))
+                    logging.info(f"Got a QUERY_FOR_IDS, replying to {reply_to} {len(email_stubs)} results")
+                    context.send_message(reply_to, ("QUERY_RESULT", email_stubs))
+                elif event.message[0] == "FETCH_BY_IDS":
+                    _, reply_to, ids = event.message
+                    emails = [fetch_email(service, id) for id in ids]
+                    logging.info(f"Got a FETCH_BY_IDS, replying to {reply_to} {len(emails)} results")
+                    context.send_message(reply_to, ("FETCH_RESULT", emails))
                 else:
-                    logging.info("Ignoring a message, no service initialized")
+                    logging.warning(f"expected message type {{REQUEST, QUERY_RESULT, FETCH_BY_IDS}} but got {event.message[0]}")
             else:
-                logging.warning("unknown message format")
+                logging.warning(f"unknown message format - expected a non-empty tuple but got {type(event.message)}")
         elif isinstance(event, events.Hotreload):
             event.stored_state = {"service": service}
         else:
@@ -102,7 +114,7 @@ def build_gmail_service_from_token(token_json_str: str) -> googleapiclient.disco
     return service
 
 
-def fetch_emails(service, q, labelIds, maxResults):
+def do_query(service, q, labelIds, maxResults) -> list[dict[str, str]]:
     results: googleapiclient.discovery.Resource = (
         # FIXME sucky types
         service.users()
@@ -115,18 +127,21 @@ def fetch_emails(service, q, labelIds, maxResults):
         )
         .execute()
     )
-
     # just contains a dict of {id, thread_id}
-    # FIXME: what's mutable re: the id? labelIds, anything else? the historyId maybe? internalDate?
-    #   and what about thread_id? what's standard, what's google?
-    messages: list[dict] = results.get("messages", [])
-    for msg_stub in messages:
-        yield (
-            service.users()
+    return results.get("messages", [])
+
+
+def fetch_email(service, id):
+    return (service.users()
             .messages()
-            .get(userId="me", id=msg_stub["id"])
-            .execute()
-        )
+            .get(userId="me", id=id)
+            .execute())
+
+
+def fetch_emails(service, q, labelIds, maxResults):
+    messages = do_query(service, q, labelIds, maxResults)
+    for msg_stub in messages:
+        yield fetch_email(service, msg_stub["id"])
 
 
 def emails_to_strings(service: googleapiclient.discovery.Resource, q, labelIds, maxResults) -> Generator[str, Any, None]:
