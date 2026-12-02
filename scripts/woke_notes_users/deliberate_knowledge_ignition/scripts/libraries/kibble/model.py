@@ -5,7 +5,8 @@ from copy import copy
 from dataclasses import dataclass
 from typing import Callable, NamedTuple
 
-from libraries.markdown import TimestampedMarkdownBullet, TimestampedMarkdownBulletWithoutBlockId
+from nervous_notes.knowledgemanagement.markdown import TimestampedMarkdownBullet, \
+    TimestampedMarkdownBulletWithoutBlockId
 
 
 # FIXME: SupportsRichComparison?

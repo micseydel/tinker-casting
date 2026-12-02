@@ -33,7 +33,7 @@ def behavior(service: googleapiclient.discovery.Resource | None = None) -> Knowl
                 else:
                     logging.warning("replacing service")
                     service_to_use = build_gmail_service_from_token(event.message.payload.decode())
-                append_query_results_to_note(context.my_note, service_to_use)
+                # append_query_results_to_note(context.my_note, service_to_use)
                 return behavior(service_to_use)
             else:
                 logging.warning(f"wat {event.message.topic}")
@@ -47,6 +47,16 @@ def behavior(service: googleapiclient.discovery.Resource | None = None) -> Knowl
                     logging.warning("service was not initialized")
                 time.sleep(0.5)
                 context.my_note.reset_button_at_start_of_markdown()
+        elif isinstance(event, events.Message):
+            if isinstance(event.message, tuple) and event.message and event.message[0] == "REQUEST":
+                _, q, labelIds, maxResults, reply_to = event.message
+                if service is not None:
+                    emails = list(fetch_emails(service, q, labelIds, maxResults))
+                    context.send_message(reply_to, emails)
+                else:
+                    logging.info("Ignoring a message, no service initialized")
+            else:
+                logging.warning("unknown message format")
         elif isinstance(event, events.Hotreload):
             event.stored_state = {"service": service}
         else:
@@ -68,7 +78,7 @@ def append_query_results_to_note(my_note, service, properties=None):
     labelIds = properties.get("labelIds", [])
     maxResults = properties.get("maxResults", 10)
 
-    my_note.append('\n'.join(fetch_unread_inbox(service, q, labelIds, maxResults)))
+    my_note.append('\n'.join(emails_to_strings(service, q, labelIds, maxResults)))
 
 
 def build_gmail_service_from_token(token_json_str: str) -> googleapiclient.discovery.Resource:
@@ -92,7 +102,7 @@ def build_gmail_service_from_token(token_json_str: str) -> googleapiclient.disco
     return service
 
 
-def fetch_unread_inbox(service: googleapiclient.discovery.Resource, q, labelIds, maxResults) -> Generator[str, Any, None]:
+def fetch_emails(service, q, labelIds, maxResults):
     results: googleapiclient.discovery.Resource = (
         # FIXME sucky types
         service.users()
@@ -111,12 +121,16 @@ def fetch_unread_inbox(service: googleapiclient.discovery.Resource, q, labelIds,
     #   and what about thread_id? what's standard, what's google?
     messages: list[dict] = results.get("messages", [])
     for msg_stub in messages:
-        full_message: dict = (
+        yield (
             service.users()
             .messages()
             .get(userId="me", id=msg_stub["id"])
             .execute()
         )
+
+
+def emails_to_strings(service: googleapiclient.discovery.Resource, q, labelIds, maxResults) -> Generator[str, Any, None]:
+    for full_message in fetch_emails(service, q, labelIds, maxResults):
         payload: dict = full_message.get("payload", {})
         headers: list = payload.get("headers", [])
         
@@ -124,13 +138,14 @@ def fetch_unread_inbox(service: googleapiclient.discovery.Resource, q, labelIds,
             (h["value"] for h in headers if h["name"].lower() == "subject"),
             "(no subject)",
         )
-        logging.info(f"Message ID: {msg_stub['id']}, Subject: {subject}")
+        logging.info(f"Message ID: {full_message['id']}, Subject: {subject}")
 
-        try:
-            body = extract_plain_text(payload["parts"])  # FIXME: what when 0 parts?
-            yield f"Subject: {subject}\n{body}\n\n"
-        except UnicodeDecodeError:
-            yield f"```json\n{json.dumps(full_message, indent=4)}\n```\n"
+        # try:
+        #     body = extract_plain_text(payload["parts"])  # FIXME: what when 0 parts?
+        #     yield f"Subject: {subject}\n{body}\n\n"
+        # except UnicodeDecodeError:
+        #     yield f"```json\n{json.dumps(full_message, indent=4)}\n```\n"
+        yield f"```json\n{json.dumps(full_message, indent=4)}\n```\n"
 
 
 def extract_plain_text(parts):

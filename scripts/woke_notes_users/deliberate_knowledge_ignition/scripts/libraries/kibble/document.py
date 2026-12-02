@@ -4,12 +4,12 @@ import logging
 from ast import literal_eval
 from collections import defaultdict
 
-from nervous_notes.obsidian.charts import simple_chart, SeriesElement, LineChart
+from nervous_notes.knowledgemanagement.obsidian_charts import simple_chart, SeriesElement, LineChart
+from nervous_notes.knowledgemanagement.markdown import TimestampedMarkdownBullet, \
+    TimestampedMarkdownBulletWithoutBlockId, lines_by_toplevel_sections
 
 from libraries.kibble.kibble import extract, process_events, EventLine
 from libraries.kibble.model import Event
-from libraries.markdown import TimestampedMarkdownBullet, TimestampedMarkdownBulletWithoutBlockId, \
-    lines_by_toplevel_sections
 
 NEWLINE = "\n"
 

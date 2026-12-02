@@ -1,7 +1,7 @@
 if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
 
-from nervous_notes.obsidian.charts import simple_chart
+from nervous_notes.knowledgemanagement.obsidian_charts import simple_chart
 
 
 def on_note_modified():

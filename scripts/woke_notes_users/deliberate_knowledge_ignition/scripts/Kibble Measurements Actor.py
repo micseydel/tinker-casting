@@ -1,10 +1,10 @@
 from typing import Any
 
+from nervous_notes.knowledgemanagement.markdown import DATE_TIME_FORMAT
 from nervous_notes.nervous_note_router import BatchPublishToNervousNote
 
 from libraries.kibble.document import KibbleDocument
 from libraries.kibble.kibble import mentions_kibble
-from libraries.markdown import DATE_TIME_FORMAT
 if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
 
