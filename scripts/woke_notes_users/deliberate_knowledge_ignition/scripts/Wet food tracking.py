@@ -38,8 +38,8 @@ def on_note_modified():
                 part = line.split(r"\] ")[1]
                 part = part.split("([[Transcription")[0]
                 value = get_last_int(part)
-            except Exception as e:
-                logging.exception(f"Failed ({e}) to extract from line {line_number}: {part or line}")
+            except IndexError as e:
+                logging.exception(f"(skipping) Failed ({e}) to extract from line {line_number}: {part or line}")
                 continue
 
             if value is None:
@@ -49,16 +49,19 @@ def on_note_modified():
                 date = extract_date(line)
                 labels.append(date or "")
 
-        # FIXME: move empty weight to yaml?
-        chart = simple_chart(labels, "Wet food", [i-210 for i in ints])
+        # FIXME: move to yaml - empty container weight = 210g, dispensed wet food = 145g
+        leftover_chart = simple_chart(labels, "Leftover wet food", [i - 210 for i in ints])
+        consumed_chart = simple_chart(labels, "Consumed wet food", [145 - (i - 210) for i in ints])
 
         my_note.set_markdown(
 f"""- [ ] ^button
 {joined(upfront_keep).rstrip()}
 
-# Graph
+# Graphs
 
-{chart}
+{consumed_chart}
+
+{leftover_chart}
 
 # Manually collected
 
@@ -67,7 +70,7 @@ f"""- [ ] ^button
 
 # calories https://www.chewy.com/royal-canin-veterinary-diet-adult/dp/325618
 # 820 kcal/kg, 119 kcal/5.1-oz can (145 grams) (apparently it's mostly "moisture")
-# I add <30mL, which is negligible
+# I add ~27mL, which is ~27g, so NEED TO ADD TO CORRECTION BELOW that it's only (145+27)/145
 # corrected_weight to kcal = *119/145 (.82)
 # KIBBLE -> 3625kcal/kg ("ME"?), so *3.625
 
