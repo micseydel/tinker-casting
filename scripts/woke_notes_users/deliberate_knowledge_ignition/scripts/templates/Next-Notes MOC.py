@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 if TYPE_CHECKING:  # IDE support
-    from ..dsl import *
+    from nervous_notes.dsl import *
 
 DEFAULT_INTERVAL_DAYS = 7
 
@@ -39,9 +39,8 @@ def on_note_modified():
         # e.g. "- [x] Create next: [[Next Notes Mockup (2026-07-19)]]".
         next_target = _wikilink_target(button)
 
-        logging.warning(
-            f"The user needs to manually create: a calendar event(?) and [[{next_target}]]. Any Next* aliasing has also been left untouched."
-        )
+        logging.warning(f"The user needs to manually create: a calendar event(?) and [[{next_target}]]. "
+                        f"Any Next* aliasing has also been left untouched.")
         # FIXME: here I can wake() the next target, if only to move the alias along... how to model that?
 
         # Advance the button to the note after this one, keeping the label text.
@@ -54,6 +53,8 @@ def on_note_modified():
         history_line = f"- [[{next_target}]]"
         if history_line not in lines:
             sleep(0.25)
+            # FIXME: notify the old date to drop "next" and the new one should self-create with it
+            #  creation is relatively easy - but the deletion?
             _prepend_to_history(lines, history_line)
 
         my_note.set_markdown("\n".join(lines))

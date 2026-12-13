@@ -35,7 +35,11 @@ def on_note_modified():
         document: KibbleDocument = KibbleDocument(note)
         document.reprocess()
         sleep(0.25)
-        my_note.set_markdown(document.to_markdown())
+        recent_data, markdown = document.to_markdown()
+        recent_data_for_json = [(day.isoformat(), consumed) for day, consumed in recent_data]
+        mqtt.publish(f"deliberate_knowledge_accretion/[[Cat calories consumed (last 30 days)]]",
+                     json.dumps(["dry_food", recent_data_for_json]))
+        my_note.set_markdown(markdown)
 
 
 def on_other_message(message: Any):
@@ -81,7 +85,11 @@ def process_messages(messages: list[dict]):
                 integration_type = document.integrate_transcription(capture_datetime, lowered_text, note_id)
                 matched.append((note_id, capture_datetime.date(), integration_type))
 
-        my_note.set_markdown(document.to_markdown())
+        recent_data, markdown = document.to_markdown()
+        recent_data_for_json = [(day.isoformat(), consumed) for day, consumed in recent_data]
+        mqtt.publish(f"deliberate_knowledge_accretion/[[Cat calories consumed (last 30 days)]]",
+                     json.dumps(["dry_food", recent_data_for_json]))
+        my_note.set_markdown(markdown)
     except Exception as e:
         logging.exception(f"something unexpected ({e}) went wrong, discarding {len(messages)} messages, latest note_id={note_id}")
     else:

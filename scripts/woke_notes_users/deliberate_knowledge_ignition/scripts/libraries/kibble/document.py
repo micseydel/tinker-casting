@@ -35,9 +35,11 @@ def dispensed_chart(dispensed_by_day: dict[datetime.date, int]) -> str:
         labels, "Dispensed", data, include_seven_day_average=True, include_average=True)
 
 
-def consumed_high_level_chart(dispensed_by_day: dict[datetime.date, int], discarded_by_day: dict[datetime.date, int]) -> str:
+def consumed_high_level_chart(dispensed_by_day: dict[datetime.date, int], discarded_by_day: dict[datetime.date, int]) -> tuple[list[tuple[datetime.date, int]], str]:
     labels = []
     data = []
+    # not for the chart, but to return to the caller
+    data_with_day: list[tuple[datetime.date, int]] = []
 
     from_day = min(min(dispensed_by_day.keys()), min(discarded_by_day.keys()))
     to_day = max(max(dispensed_by_day.keys()), max(discarded_by_day.keys()))
@@ -50,6 +52,7 @@ def consumed_high_level_chart(dispensed_by_day: dict[datetime.date, int], discar
         discarded = discarded_by_day[day]
         consumed = dispensed - discarded
         data.append(consumed)
+        data_with_day.append((day, consumed))
 
         day += datetime.timedelta(days=1)
 
@@ -72,7 +75,8 @@ def consumed_high_level_chart(dispensed_by_day: dict[datetime.date, int], discar
     last30days_series = [last30days_series_element, last30days_series_element.average()]
     last30days_chart = LineChart(labels[-30:], last30days_series).to_markdown()
 
-    return f"""\
+    # NOTE: data_with_day isn't cleaned up with averaging!
+    return data_with_day, f"""\
 - From [[#Stock and raw bowl events]] dispensed events and [[#Extracted Events]] discards
 - average={average:.1f}
 - average_last_30_days={average_last_30_days:.1f}
@@ -243,7 +247,7 @@ class KibbleDocument:
         self.inbox = []
         self.sort()
 
-    def to_markdown(self) -> str:
+    def to_markdown(self) -> tuple[list[tuple[datetime.date, int]], str]:
         if self.inbox:
             formatted_inbox = ("> [!info] Fix these then hit the [[#^reprocess]] button to integrate them into [[#Extracted Events]]\n\n" +
                                "\n".join(item.to_markdown() for item in self.inbox))
@@ -296,7 +300,9 @@ class KibbleDocument:
         # if negatives:
         #     formatted_negatives = f"\n## Warning\n\n> [!warning] there were {len(negatives)} negatives\n\n" + "\n".join(neg.to_markdown() for neg in negatives) + "\n"
 
-        return f"""- [ ] ^reprocess
+        consumed_recently, consumed_high_level = consumed_high_level_chart(dispensed_by_day, discarded_by_day)
+
+        return consumed_recently, f"""- [ ] ^reprocess
 
 # Inbox
 
@@ -306,7 +312,7 @@ class KibbleDocument:
 
 ## Consumed (high level)
 
-{consumed_high_level_chart(dispensed_by_day, discarded_by_day)}
+{consumed_high_level}
 
 ## Stock by day
 

@@ -1,3 +1,6 @@
+import time
+from typing import Any
+
 if TYPE_CHECKING:  # IDE support
     from nervous_notes.dsl import *
 
@@ -49,30 +52,36 @@ def on_note_modified():
                 date = extract_date(line)
                 labels.append(date or "")
 
-        # FIXME: move to yaml - empty container weight = 210g, dispensed wet food = 145g
-        leftover_chart = simple_chart(labels, "Leftover wet food", [i - 210 for i in ints])
-        consumed_chart = simple_chart(labels, "Consumed wet food", [145 - (i - 210) for i in ints])
+        # FIXME: move to yaml? - empty container weight = 210g, dispensed wet food = 145g, ~27g water added 2x
+        # \[6:00:32PM\] the dry, empty, wet food containers total 210 grams. ([[Transcription for mobile_audio_capture_20261102-180032.wav|ref]]) ^2026-11-02-1793671232
+        empty_container_weight = 210
+        dispensed = 145
+        dispensed_plus_water = 145 + 54
 
+        leftovers = [i - empty_container_weight for i in ints]
+        # leftovers_chart = simple_chart(labels, "Leftover wet food", leftovers)
+        # need to take a fraction to remove the water weight
+        consumed = [(dispensed_plus_water - leftover)*(dispensed/dispensed_plus_water) for leftover in leftovers]
+        
+        recent_data: list[tuple[str | None, int]] = list(zip(labels, consumed))
+        mqtt.publish(f"deliberate_knowledge_accretion/[[Cat calories consumed (last 30 days)]]",
+                     json.dumps(["wet_food", recent_data]))
+
+        consumed_chart = simple_chart(labels, "Consumed wet food", consumed, include_seven_day_average=True)
+
+        time.sleep(0.5)
         my_note.set_markdown(
 f"""- [ ] ^button
 {joined(upfront_keep).rstrip()}
 
-# Graphs
+# Graph
 
 {consumed_chart}
-
-{leftover_chart}
 
 # Manually collected
 
 {joined(raw_data_keep)}
 """)
-
-# calories https://www.chewy.com/royal-canin-veterinary-diet-adult/dp/325618
-# 820 kcal/kg, 119 kcal/5.1-oz can (145 grams) (apparently it's mostly "moisture")
-# I add ~27mL, which is ~27g, so NEED TO ADD TO CORRECTION BELOW that it's only (145+27)/145
-# corrected_weight to kcal = *119/145 (.82)
-# KIBBLE -> 3625kcal/kg ("ME"?), so *3.625
 
 
 def joined(elements) -> str:

@@ -164,7 +164,7 @@ object GmailActor {
                 context.actorContext.log.error(s"Failed to fetch Gmail ($err, $descr)", exception)
             }
           case Failure(exception) => context.actorContext.log.error("Failed to fetch Gmail", exception)
-          case Success(newEmails) =>
+          case Success(newEmails: Seq[Email]) =>
             context.actorContext.log.info(s"Fetched ${newEmails.size} emails; sending to ${subscribers.size} subscribers $subscribers")
             subscribers.foreach(_ !! newEmails.sortBy(_.sentAt))
         }
@@ -227,8 +227,10 @@ private object TinkerGmailService {
   val InboxLabel = "INBOX"
   val UnreadLabel = "UNREAD"
 
+  val gsonFactory: GsonFactory = GsonFactory.getDefaultInstance
+
   def createGmailService(credential: Credential): Gmail = {
-    new Gmail.Builder(GoogleNetHttpTransport.newTrustedTransport(), GsonFactory.getDefaultInstance, credential)
+    new Gmail.Builder(GoogleNetHttpTransport.newTrustedTransport(), gsonFactory, credential)
       .setApplicationName(GoogleApplicationName)
       .build()
   }
@@ -247,7 +249,7 @@ private object TinkerGmailService {
     messages.flatMap { msg =>
       Try {
         // FIXME: should these be Futures?
-        val fullMessage = gmailService.users().messages().get("me", msg.getId).execute()
+        val fullMessage: Message = gmailService.users().messages().get("me", msg.getId).execute()
         val payload: MessagePart = fullMessage.getPayload
         val headers = payload.getHeaders.asScala
 

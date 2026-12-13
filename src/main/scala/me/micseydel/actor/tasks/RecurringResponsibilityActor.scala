@@ -14,6 +14,7 @@ import me.micseydel.dsl.cast.chronicler.ChroniclerMOC.AutomaticallyIntegrated
 import me.micseydel.dsl.cast.{Gossiper, TimeKeeper}
 import me.micseydel.dsl.tinkerer.AttentiveNoteMakingTinkerer
 import me.micseydel.model.{NotedTranscription, TranscriptionCapture, WhisperResult}
+import me.micseydel.util.StringImplicits.RichString
 import me.micseydel.util.TimeUtil
 import me.micseydel.vault.persistence.NoteRef
 import me.micseydel.vault.{Note, NoteId}
@@ -187,7 +188,7 @@ object RecurringResponsibilityActor {
           case None => context.actorContext.log.warn("No voice completion config, should not have subscribed to Gossiper and should not have received this message! Bug!")
           case Some(voiceCompletion) =>
             context.actorContext.log.debug(s"Using $voiceCompletion to check...")
-            if (loweredText.contains("mark") && (loweredText.contains("as completed") || loweredText.contains("is completed") || loweredText.contains("as done"))) {
+            if (loweredText.wordCount < 100 && loweredText.contains("mark") && (loweredText.contains("as completed") || loweredText.contains("is completed") || loweredText.contains("as done"))) {
               if (voiceCompletion.matches(loweredText)) {
                 val notificationId = noteRef.notificationIdForNoteId()
                 context.system.notifier !! CompleteNotification(notificationId)
