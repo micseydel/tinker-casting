@@ -1,10 +1,13 @@
 create a venv, if you'd like (recommended)
 
 ```
-$ python3.10 -m venv venv_20261728
-$ # . venv_20261728/bin/activate.fish # for fish shell
-$ source venv_20261728/bin/activate # for fish BASH
+$ python3.11 -m venv venv_py3.11
+$ # . venv_py3.11/bin/activate.fish # for fish shell
+$ source venv_py3.11/bin/activate # for fish BASH
 ```
+
+!!!((((  currently migrating from woke_notes to knowlons   ))))
+- `python -m knowlons <vault path> --scripts <scripts path>`
 
 pip install (local/dev mode at the time of this writing, although you could use a github link)
 

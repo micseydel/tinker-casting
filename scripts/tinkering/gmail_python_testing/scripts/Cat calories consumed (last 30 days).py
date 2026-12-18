@@ -9,7 +9,7 @@ from knowlons.util import running_average_of
 
 
 def initializer(context: KnowlonContext) -> Knowlon:
-    disk_cache = DiskCache(os.path.join(context.system.vault_path, "json", f"{context.my_note.note_name}.json"))
+    disk_cache = DiskCache(os.path.join(context.vault_path, "json", f"{context.my_note.note_name}.json"))
     return behavior(disk_cache)
 
 
@@ -107,8 +107,12 @@ def update_note_with_chart(my_note, data):
 
     my_note.set_markdown(
         f"""- [ ] ^button
+        
+# Last 30 days calories
 
 {calories_chart}
+
+# Breakdown
 
 ## Just kibble (approximate)
 
