@@ -4,8 +4,11 @@ import os
 import re
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
+from typing import NamedTuple, Any, Generator
 
 from knowlons import Knowlon, KnowlonContext, events
+from knowlons.knowledgemanagement import obsidian_charts
 
 AFTER = "2026-01-01"
 PAT = re.compile(r"You made a \$(.+) transaction with (.+)")
@@ -24,16 +27,18 @@ def behavior(state: dict) -> Knowlon:
             if note is not None:
                 properties, markdown = note
 
-                to_query = properties.get("to_query", None)
-                if not to_query or not isinstance(to_query, list):
-                    logging.warning("to_query in yaml did not contain a non-empty list")
-                    return
+                cache_dir = os.path.join(context.vault_path, "json", context.my_note.note_name, "cached_emails")
 
-                for p in to_query:
-                    q = f"chase {p} after:{AFTER}"
-                    request = ("QUERY_FOR_IDS", context.my_note.note_name, q, [], None)
-                    logging.info(f"Requesting QUERY_FOR_IDS for {p}")
-                    context.send_message("Gmail Python Testing", request)
+                providers = set(properties.get("providers", []))
+
+                transactions = []
+                for transaction in read_whole_cache(cache_dir):
+                    if transaction.provider not in providers:
+                        transactions.append(transaction)
+
+                graphs = f"""# Graph\n\n{graph_by_monthly("Transactions", transactions)}\n"""
+
+                context.my_note.append(graphs)
 
                 time.sleep(0.5)
                 context.my_note.reset_button_at_start_of_markdown()
@@ -58,10 +63,10 @@ def behavior(state: dict) -> Knowlon:
                             save_to_cache(cache_dir, email)
 
                     cost_by_provider = defaultdict(float)
-                    for provider, cost in read_whole_cache(cache_dir):
-                        cost_by_provider[provider] += cost
+                    for transaction in read_whole_cache(cache_dir):
+                        cost_by_provider[transaction.provider] += transaction.cost
 
-                    result_as_json = json.dumps(cost_by_provider)
+                    result_as_json = json.dumps(cost_by_provider, indent=4)
                     context.my_note.append(f"""```json\n{result_as_json}\n```\n""")
 
                 else:
@@ -120,7 +125,13 @@ def save_to_cache(cache_dir: str, email: dict) -> None:
         json.dump(email, f)
 
 
-def read_whole_cache(cache_dir: str):
+class TransactionEmail(NamedTuple):
+    provider: str
+    cost: float
+    internal_date: datetime
+
+
+def read_whole_cache(cache_dir: str) -> Generator[TransactionEmail, Any, None]:
     for cached_file in os.listdir(cache_dir):
         with open(os.path.join(cache_dir, cached_file), "r") as f:
             email = json.load(f)
@@ -131,9 +142,23 @@ def read_whole_cache(cache_dir: str):
             "(no subject)"
         )
 
+        internal_date = datetime.fromtimestamp(int(email["internalDate"])/1000, timezone.utc).astimezone()
+
         result = PAT.findall(subject)
         if len(result) == 1:
             cost, provider = result[0]
-            yield provider, float(cost.replace(",", ""))
+            yield TransactionEmail(provider, float(cost.replace(",", "")), internal_date)
         else:
             logging.warning(f"failure for {cached_file}, subject={subject}")
+
+
+def graph_by_monthly(title, transactions: list[TransactionEmail]):
+    by_month: defaultdict[int, int] = defaultdict(int)
+    for transaction in transactions:
+        by_month[transaction.internal_date.month] += transaction.cost
+
+    items = sorted(by_month.items())
+    labels = [str(month) for month, cost in items]
+    data = [cost for month, cost in items]
+
+    return obsidian_charts.simple_chart(labels, title, data)
