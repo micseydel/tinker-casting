@@ -294,7 +294,12 @@ private object Util {
   def extractPlainText(parts: java.util.List[MessagePart]): String = {
     parts.asScala.collectFirst {
       case part if part.getMimeType == "text/plain" =>
-        new String(Base64.getUrlDecoder.decode(part.getBody.getData))
+        val body = part.getBody
+        val data = body.getData
+        if (data == null) {
+          throw new RuntimeException(s"Part with text/plan had body data null! part ID = ${part.getPartId}")
+        }
+        new String(Base64.getUrlDecoder.decode(data))
     }.getOrElse("[No plain text content found]")
   }
 
