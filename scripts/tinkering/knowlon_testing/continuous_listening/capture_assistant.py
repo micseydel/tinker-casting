@@ -10,7 +10,6 @@ import speech_recognition as sr
 from pydub import AudioSegment
 
 
-TRANSCRIBER_TOPIC = "python/transcription/large"
 SAMPLE_RATE = 16000
 VERBOSE = False
 
